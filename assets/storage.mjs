@@ -57,7 +57,7 @@ async function fetchBytes(id,r,signal){
   await verify(bytes,r)
   return bytes
 }
-export async function download(row,signal,progress,source){
+export async function download(row,signal,progress,source,access){
   return locked(row.id,async()=>{
     const {id,version,resources}=row
     const name=prefix+id+':'+version+':'+crypto.randomUUID()
@@ -121,7 +121,7 @@ export async function download(row,signal,progress,source){
         if(media.some(f=>!needed.has(f))||documents.size!==meta.chapters.length)throw Error('書籍含未列出的檔案')
         row.word_count=counts.reduce((x,y)=>x+y,0)
       }
-      const record={parsed:Object.fromEntries(documents),status:'complete',kind:'book',id,row,meta,texts,counts,media,name,saved:Date.now()}
+      const record={access:access||(old?.access&&source?old.access:undefined),parsed:Object.fromEntries(documents),status:'complete',kind:'book',id,row,meta,texts,counts,media,name,saved:Date.now()}
       signal.throwIfAborted()
       await put('book:'+id,record)
       await clean(id,name).catch(()=>{})

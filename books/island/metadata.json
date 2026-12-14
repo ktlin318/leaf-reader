@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "id": "island",
+  "title": "島嶼慢行",
+  "subtitle": "沿著東岸，走一段自己的路",
+  "author": "江予安",
+  "description": "一趟從小站走向海邊的短旅行。用腳步測量距離，練習讀懂潮線、風與村落的日常。",
+  "language": "zh-TW",
+  "category": "旅行散文",
+  "tags": [
+    "海岸",
+    "散步"
+  ],
+  "cover": "cover.svg",
+  "version": "1.0.0",
+  "created_at": "2026-12-14",
+  "updated_at": "2026-12-14",
+  "parts": [
+    {
+      "id": "a",
+      "title": "第一篇　觀察"
+    },
+    {
+      "id": "b",
+      "title": "第二篇　實作"
+    }
+  ],
+  "chapters": [
+    {
+      "title": "前言　沿海的慢車",
+      "id": "000",
+      "file": "chapters/000.md",
+      "kind": "preface"
+    },
+    {
+      "title": "第一章　從潮線出發",
+      "id": "001",
+      "file": "chapters/001.md",
+      "part_id": "a"
+    },
+    {
+      "title": "第二章　步行的尺度",
+      "id": "002",
+      "file": "chapters/002.md",
+      "part_id": "b"
+    },
+    {
+      "title": "第三章　把海岸帶回家",
+      "id": "003",
+      "file": "chapters/003.md",
+      "part_id": "b"
+    }
+  ]
+}

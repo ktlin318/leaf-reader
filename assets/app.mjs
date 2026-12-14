@@ -1,3 +1,4 @@
+import {sealedInfo,lockedCard,receive} from './sealed.mjs'
 import {chooseBook} from './import.mjs'
 import {openChapters} from './chapters.mjs'
 import {annotations,paint,selection,search,backup} from './notes.mjs'
@@ -23,6 +24,25 @@ function allRows(){
  const list=new Map(rows.map(row=>[row.id,row]))
  for(const b of books.values())if(b.row.imported||!list.has(b.id))list.set(b.id,b.row)
  return [...list.values()]
+}
+let sealed=null,updating=false
+const privateBook=()=>sealed&&[...books.values()].find(b=>b.access?.keyId===sealed.keyId)
+async function loadPrivate(info,key,signal,progress,manual){
+ if(updating)throw Error('書籍更新中')
+ if(!ready){
+   if(!navigator.serviceWorker)throw Error('此環境無法離線使用')
+   await Promise.race([navigator.serviceWorker.ready.then(()=>ready=true),new Promise(ok=>setTimeout(ok,5000))])
+   if(!ready)throw Error('離線環境尚未就緒，請稍後再試')
+ }
+ updating=true
+ try{
+   const book=await receive(info,key,signal,progress)
+   await loadMedia(book)
+   books.set(book.id,book)
+   if(manual&&!signal.aborted){filter='';localOnly=false;close()}
+   if(view==='home'&&!dialog.open)home()
+   toast('已下載《'+book.meta.title+'》 '+book.meta.chapters.length+' 章')
+ }finally{updating=false}
 }
 function importBook(){
  if(!ready)return toast('離線環境尚未就緒，請連網重新開啟閱讀器')
@@ -97,6 +117,9 @@ function home(){
      const action=saved(row.id)?button('閱讀 '+row.title,()=>start(row),'icon','book'):downloadButton(row,true)
      grid.append(group('cardbox',link,action))
    }
+   const locked=privateBook(),info=sealed
+   if(info&&!localOnly&&(!locked||!saved(locked.id))&&'私人書籍'.includes(filter.trim()))
+     grid.prepend(lockedCard(info,(key,signal,progress)=>loadPrivate(info,key,signal,progress,true),!!locked))
    if(!grid.childElementCount)grid.append(el('p','empty',filter?'沒有符合的書名':localOnly?'還沒有下載書籍':'從「檔案」選擇一本書的 ZIP，匯入後即可離線閱讀。'))
  }
  input.oninput=()=>{filter=input.value;draw()}
@@ -109,6 +132,7 @@ function refresh(){
  else if(view==='detail')detail(rows.find(r=>r.id===current.id)||current)
 }
 function downloadButton(row,compact=false){
+ if(row.imported&&books.get(row.id)?.access&&sealed)return button('重新下載',()=>loadPrivate(sealed,books.get(row.id).access.key,new AbortController().signal,()=>{},false),'soft')
  if(row.imported)return button('重新匯入',importBook,'soft')
  const job=jobs.get(row.id)
  const label=job?'取消下載 '+job.text:saved(row.id)?'更新書籍':books.has(row.id)?'重新下載':'整本下載'
@@ -159,7 +183,7 @@ async function detail(row){
  const content=group('info',el('small','',row.category||'書籍'),el('h1','',row.title),el('p','',row.author||''),el('small','muted',row.chapter_count+' 章 · 約 '+row.word_count+' 字 · '+bytes(row.size_bytes)))
  const actions=group('actions')
  if(ok)actions.append(button(record(row.id)?'繼續閱讀':'開始閱讀',()=>start(row),'primary','book'))
- if(!ok||row.version!==b.meta.version||jobs.has(row.id))actions.append(downloadButton(row))
+ if(!ok||row.version!==b.meta.version||jobs.has(row.id)||b.access&&sealed&&sealed.count>b.meta.chapters.length)actions.append(downloadButton(row))
  if(ok)actions.append(button('匯出 EPUB',()=>epub(b)))
  if(b&&!jobs.has(row.id))actions.append(button('移除下載',async()=>{
    if(!confirm('移除本機書籍？閱讀紀錄會保留。'))return
@@ -239,7 +263,7 @@ function settings(){
 }
 function menu(){
  const usage=el('p','muted')
- sheet('書架選單',button('同步書目',()=>{close();return sync(true)},'soft'),button('閱讀設定',settings),button('備份與還原',()=>backup(historyMap,refresh)),el('p','',ready?'離線閱讀環境已就緒':'離線環境尚未就緒'),usage,el('p','muted','上次同步　'+(syncTime?new Date(syncTime).toLocaleString():'尚未同步')),el('p','hint','iPhone 請用 Safari 分享 → 加入主畫面，從主畫面開啟後匯入書籍。系統可能回收網站資料，出發前請開飛航模式重開確認。'))
+ sheet('書架選單',button('同步書目',()=>{close();return sync(true)},'soft'),button('閱讀設定',settings),button('備份與還原',()=>backup(historyMap,refresh)),el('p','',ready?'離線閱讀環境已就緒':'離線環境尚未就緒'),usage,el('p','muted','上次同步　'+(syncTime?new Date(syncTime).toLocaleString():'尚未同步')),el('p','hint','iPhone 請用 Safari 分享 → 加入主畫面，從主畫面開啟後下載或匯入書籍。系統可能回收網站資料，出發前請開飛航模式重開確認。'))
  navigator.storage?.estimate?.().then(x=>usage.textContent='網站已用 '+bytes(x.usage)+' ／ 可用配額 '+bytes(x.quota)).catch(()=>{})
 }
 async function read(book,index,mark,jump){
@@ -332,10 +356,18 @@ async function sync(force=false){
    const res=await fetch('./books/catalog.json',{cache:'no-store'})
    if(!res.ok)throw Error('書目讀取失敗')
    const data=await res.json()
-   rows=checkCatalog(data);syncTime=Date.now()
+   const info=sealedInfo(data)
+   rows=checkCatalog(data);sealed=info;syncTime=Date.now()
    await put('catalog',{kind:'catalog',data,syncTime})
    if(view==='home'&&!document.querySelector('dialog[open]')&&!document.activeElement.matches('input'))home()
    if(force)toast('書目已同步')
+   const oldPrivate=privateBook()
+   if(view==='home'&&oldPrivate&&!updating&&!dialog.open&&info.version.localeCompare(oldPrivate.meta.version,'en',{numeric:true})>0){
+     try{
+       toast('正在更新私人書籍…')
+       await loadPrivate(info,oldPrivate.access.key,new AbortController().signal,()=>{},false)
+     }catch(e){report(e)}
+   }
    if(view==='home'&&!force){
      for(const row of rows){
        const old=books.get(row.id)
@@ -349,7 +381,7 @@ async function sync(force=false){
 async function init(){
  try{
    for(const item of await get()){
-     if(item.kind==='catalog'){rows=checkCatalog(item.data);syncTime=item.syncTime}
+     if(item.kind==='catalog'){rows=checkCatalog(item.data);sealed=sealedInfo(item.data);syncTime=item.syncTime}
      if(item.kind==='history')historyMap.set(item.id,item)
      if(item.kind==='book')books.set(item.id,item)
    }

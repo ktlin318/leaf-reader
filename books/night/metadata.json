@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "id": "night",
+  "title": "夜空觀察手帖",
+  "subtitle": "一扇窗與一整片星空",
+  "author": "方知遠",
+  "description": "從住家附近看得見的天空開始，學著定位、估算角距，畫下屬於自己的星圖。",
+  "language": "zh-TW",
+  "category": "自然科學",
+  "tags": [
+    "天文",
+    "觀察"
+  ],
+  "cover": "cover.svg",
+  "version": "1.0.0",
+  "created_at": "2026-12-14",
+  "updated_at": "2026-12-14",
+  "parts": [
+    {
+      "id": "a",
+      "title": "第一篇　觀察"
+    },
+    {
+      "id": "b",
+      "title": "第二篇　實作"
+    }
+  ],
+  "chapters": [
+    {
+      "title": "前言　把燈關小",
+      "id": "000",
+      "file": "chapters/000.md",
+      "kind": "preface"
+    },
+    {
+      "title": "第一章　天台上的座標",
+      "id": "001",
+      "file": "chapters/001.md",
+      "part_id": "a"
+    },
+    {
+      "title": "第二章　星光的刻度",
+      "id": "002",
+      "file": "chapters/002.md",
+      "part_id": "b"
+    },
+    {
+      "title": "第三章　留下今晚的天空",
+      "id": "003",
+      "file": "chapters/003.md",
+      "part_id": "b"
+    }
+  ]
+}
