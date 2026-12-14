@@ -66,6 +66,6 @@ export function lockedCard(s,start,updating){
    input.focus()
  },'card')
  b.replaceChildren(el('div','cover placeholder','私人書籍'),group('bookmeta',el('h3','',label),
-    el('p','muted',s.count+' 章 · '+(s.bytes/1048576).toFixed(1)+' MB · 已加密')))
+    el('p','muted',s.count+' 章 · '+(s.bytes/1048576).toFixed(1)+' MB · 已加密'),el('span','private-note','輸入密碼後顯示書名'),el('span','private-arrow','›')))
  return group('cardbox',b)
 }

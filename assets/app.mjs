@@ -100,6 +100,12 @@ function home(){
    resume.replaceChildren(group('grow',el('small','','繼續閱讀'),el('strong','truncate',recent.title)),el('small','',mark.percent+'%'),icon('next'))
    main.append(resume)
  }
+ const locked=privateBook(),info=sealed
+ if(info&&(!locked||!saved(locked.id))){
+   const card=lockedCard(info,(key,signal,progress)=>loadPrivate(info,key,signal,progress,true),!!locked)
+   card.classList.add('private-download')
+   main.append(card)
+ }
  const grid=group('grid'),input=el('input')
  input.type='search';input.placeholder='搜尋書名';input.setAttribute('aria-label','搜尋書名');input.value=filter
  const tabs=group('tabs')
@@ -117,10 +123,7 @@ function home(){
      const action=saved(row.id)?button('閱讀 '+row.title,()=>start(row),'icon','book'):downloadButton(row,true)
      grid.append(group('cardbox',link,action))
    }
-   const locked=privateBook(),info=sealed
-   if(info&&!localOnly&&(!locked||!saved(locked.id))&&'私人書籍'.includes(filter.trim()))
-     grid.prepend(lockedCard(info,(key,signal,progress)=>loadPrivate(info,key,signal,progress,true),!!locked))
-   if(!grid.childElementCount)grid.append(el('p','empty',filter?'沒有符合的書名':localOnly?'還沒有下載書籍':'從「檔案」選擇一本書的 ZIP，匯入後即可離線閱讀。'))
+   if(!grid.childElementCount&&(!info||localOnly||filter))grid.append(el('p','empty',filter?'沒有符合的書名':localOnly?'還沒有下載書籍':'從「檔案」選擇一本書的 ZIP，匯入後即可離線閱讀。'))
  }
  input.oninput=()=>{filter=input.value;draw()}
  draw()
@@ -187,7 +190,9 @@ async function detail(row){
  if(ok)actions.append(button('匯出 EPUB',()=>epub(b)))
  if(b&&!jobs.has(row.id))actions.append(button('移除下載',async()=>{
    if(!confirm('移除本機書籍？閱讀紀錄會保留。'))return
-   await remove(row.id);books.delete(row.id);free(row.id);refresh()
+   await remove(row.id);books.delete(row.id);free(row.id)
+   if(b.row.imported)return home()
+   refresh()
  },'muted'))
  const contents=group('contents')
  main.replaceChildren(group('row intro',cover(row),content),actions,el('p','desc',row.description),el('small','muted',(ok?'曾開啟 '+(historyMap.get(row.id)?.visited?.length||0)+' 章 · ':'')+state(row.id)+' · v'+(b?.meta.version||row.version)+(b&&row.version!==b.meta.version?' → '+row.version:'')),el('h2','','目錄'),contents)
@@ -263,7 +268,7 @@ function settings(){
 }
 function menu(){
  const usage=el('p','muted')
- sheet('書架選單',button('同步書目',()=>{close();return sync(true)},'soft'),button('閱讀設定',settings),button('備份與還原',()=>backup(historyMap,refresh)),el('p','',ready?'離線閱讀環境已就緒':'離線環境尚未就緒'),usage,el('p','muted','上次同步　'+(syncTime?new Date(syncTime).toLocaleString():'尚未同步')),el('p','hint','iPhone 請用 Safari 分享 → 加入主畫面，從主畫面開啟後下載或匯入書籍。系統可能回收網站資料，出發前請開飛航模式重開確認。'))
+ sheet('書架選單',button('私人書籍',()=>location.assign('./private.html'),'soft'),button('同步書目',()=>{close();return sync(true)},'soft'),button('閱讀設定',settings),button('備份與還原',()=>backup(historyMap,refresh)),el('p','',ready?'離線閱讀環境已就緒':'離線環境尚未就緒'),usage,el('p','muted','上次同步　'+(syncTime?new Date(syncTime).toLocaleString():'尚未同步')),el('p','hint','iPhone 請用 Safari 分享 → 加入主畫面，從主畫面開啟後下載或匯入書籍。系統可能回收網站資料，出發前請開飛航模式重開確認。'))
  navigator.storage?.estimate?.().then(x=>usage.textContent='網站已用 '+bytes(x.usage)+' ／ 可用配額 '+bytes(x.quota)).catch(()=>{})
 }
 async function read(book,index,mark,jump){
@@ -359,7 +364,11 @@ async function sync(force=false){
    const info=sealedInfo(data)
    rows=checkCatalog(data);sealed=info;syncTime=Date.now()
    await put('catalog',{kind:'catalog',data,syncTime})
-   if(view==='home'&&!document.querySelector('dialog[open]')&&!document.activeElement.matches('input'))home()
+   if(view==='home'&&!document.querySelector('dialog[open]')){
+     const focused=document.activeElement.matches('input[type=search]')
+     home()
+     if(focused)main.querySelector('input[type=search]')?.focus({preventScroll:true})
+   }
    if(force)toast('書目已同步')
    const oldPrivate=privateBook()
    if(view==='home'&&oldPrivate&&!updating&&!dialog.open&&info.version.localeCompare(oldPrivate.meta.version,'en',{numeric:true})>0){

@@ -170,3 +170,13 @@ dialog.directory{width:100%;height:100dvh;max-height:100dvh;margin:0;border-radi
 .shelfbar .soft{font-size:14px;padding:0 10px;margin-right:6px}
 .import-progress{display:block;width:100%;max-width:none;height:6px;margin:16px 0}
 @media(max-width:360px){.shelfbar h1{font-size:22px}.shelfbar .soft{padding:0 6px;margin-right:0}}
+
+.private-download{border:0;padding:4px 0 10px}
+.private-download .card{position:relative;background:var(--ink);color:var(--bg);padding:15px 36px 15px 16px;border-radius:12px}
+.private-download .cover{display:none}
+.private-download .card p{color:inherit;margin:4px 0 0}
+.private-note{font-size:13px;opacity:.85}
+.private-arrow{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:26px}
+.private-page{padding-top:calc(24px + env(safe-area-inset-top))}
+.private-page a{color:inherit;display:block;padding:16px 0}
+.private-page h1{margin-bottom:16px}
